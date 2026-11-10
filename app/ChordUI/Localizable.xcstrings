@@ -1627,6 +1627,22 @@
         }
       }
     },
+    "Delete Tab": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar pestaña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l'onglet"
+          }
+        }
+      }
+    },
     "Delete the Space and its tabs": {
       "localizations": {
         "es": {

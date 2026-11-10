@@ -6,6 +6,12 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+### Fixed
+
+- The × of a pinned tab, in a folder or not, deletes it instead of doing nothing on a
+  sleeping tab (⌘W still only unloads it, like Arc). ⇧⌘T puts it back in its place, and
+  "Delete Tab" is also in its context menu.
+
 ## 0.4.1 — 2026-11-10
 
 Tabs dragged out of Chord open in a new window, the top of the page no longer moves

@@ -122,7 +122,9 @@ public final class BrowserState: NSObject {
     /// an engine may stop a download whose page goes away.
     var downloadingPages: [String: ChordWebPage] = [:]
     /// Most recent last, for ⇧⌘T.
-    var closedTabs: [(snapshot: TabSnapshot, spaceID: UUID)] = []
+    /// Tabs closed with ⌘W, and pinned tabs deleted with their ×, with where they were
+    /// pinned (a folder, or nil for the top level) so ⇧⌘T puts them back there.
+    var closedTabs: [(snapshot: TabSnapshot, spaceID: UUID, pinnedPlace: (folderID: UUID?, index: Int)?)] = []
     /// Archived tabs, newest first: kept 30 days, at most `archiveLimit`.
     public internal(set) var archive: [ArchivedTab] = []
     static let archiveLimit = 500

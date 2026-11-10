@@ -50,7 +50,13 @@ extension BrowserState {
         scheduleSave()
     }
 
-    public func close(_ tab: Tab) {
+    public func close(_ tab: Tab) { close(tab, deletingPinned: false) }
+
+    /// The × of a pinned tab in the sidebar: unlike ⌘W, which only puts it to sleep, it
+    /// takes the tab out of the pinned tabs (and its folder). ⇧⌘T puts it back in place.
+    public func delete(_ tab: Tab) { close(tab, deletingPinned: tab.isPinned) }
+
+    private func close(_ tab: Tab, deletingPinned: Bool) {
         let space = owningSpace(of: tab) ?? activeSpace
         let wasSelected = space.selectedTabID == tab.id
         let wasVisible = visibleTabs.contains { $0 === tab }
@@ -62,10 +68,12 @@ extension BrowserState {
         tab.returnToPinnedURL()
         if tab.section == .today {
             space.today.removeAll { $0 === tab }
-            closedTabs.append((tab.snapshot, space.id))
-            if closedTabs.count > 50 { closedTabs.removeFirst() }
+            closedTabs.append((tab.snapshot, space.id, nil))
             addToArchive([(tab, space)])
+        } else if deletingPinned, let place = space.removePinned(tab) {
+            closedTabs.append((tab.snapshot, space.id, (place.parent?.id, place.index)))
         }
+        if closedTabs.count > 50 { closedTabs.removeFirst() }
         removeFromSplits(tab)
 
         if wasSelected { selectNext(after: tab, in: space, splitPartners: splitPartners, wasVisible: wasVisible) }
@@ -113,8 +121,18 @@ extension BrowserState {
     public func reopenClosedTab() {
         guard let closed = closedTabs.popLast() else { return }
         let space = spaces.first { $0.id == closed.spaceID } ?? activeSpace
+        removeFromArchive(id: closed.snapshot.id)
+        // A deleted pinned tab goes back to its place, if its folder is still there.
+        if let place = closed.pinnedPlace, space.id == closed.spaceID,
+           place.folderID == nil || space.folders.contains(where: { $0.id == place.folderID }) {
+            let tab = Tab(snapshot: closed.snapshot, section: .pinned)
+            let folder = space.folders.first { $0.id == place.folderID }
+            space.insertPinned(.tab(tab), in: folder, at: place.index)
+            changes.send(.tabs)
+            select(tab)
+            return
+        }
         let tab = Tab(snapshot: closed.snapshot, section: .today)
-        removeFromArchive(id: tab.id)
         space.today.append(tab)
         changes.send(.tabs)
         select(tab)

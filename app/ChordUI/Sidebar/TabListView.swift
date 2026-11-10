@@ -157,7 +157,7 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         case let tab as Tab:
             let cell = outlineView.makeView(withIdentifier: TabCellView.reuseID, owner: nil) as? TabCellView ?? TabCellView()
             cell.configure(tab: tab, selected: tab.id == selectedID, inSplit: splitIDs.contains(tab.id))
-            cell.onClose = { [weak self] in self?.delegate?.sidebarClose(tab) }
+            cell.onClose = { [weak self] in self?.delegate?.sidebarDelete(tab) }
             cell.onToggleMute = { [weak self] in self?.delegate?.sidebarToggleMute(tab) }
             cell.onStopSharing = { tab.page?.stopSharing?() }
             return cell
@@ -362,6 +362,9 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         }
         menu.addItem(.separator())
         menu.addItem(closureItem(tab.isPinned ? String(localized: "Unload", bundle: .chordUI) : String(localized: "Close Tab", bundle: .chordUI)) { [weak self] in self?.delegate?.sidebarClose(tab) })
+        if tab.isPinned {
+            menu.addItem(closureItem(String(localized: "Delete Tab", bundle: .chordUI)) { [weak self] in self?.delegate?.sidebarDelete(tab) })
+        }
     }
 }
 

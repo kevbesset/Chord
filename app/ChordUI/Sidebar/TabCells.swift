@@ -120,6 +120,10 @@ final class TabCellView: SidebarRowCellView {
         toolTip = tab.url?.absoluteString
         setAccessibilityLabel(tab.displayTitle)
         splitIcon.isHidden = !inSplit
+        // A pinned tab's × deletes it; ⌘W only unloads it.
+        let closeLabel = tab.isPinned ? String(localized: "Delete Tab", bundle: .chordUI) : String(localized: "Close Tab (⌘W)", bundle: .chordUI)
+        closeButton.toolTip = closeLabel
+        closeButton.setAccessibilityLabel(closeLabel)
         let muted = tab.page?.isMuted == true
         audioButton.isHidden = !(muted || tab.page?.isAudible == true)
         audioButton.image = Theme.symbol(muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 10)
