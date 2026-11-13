@@ -1,0 +1,13 @@
+Chord: the "Extension installed" dialog's closing callback looks for a Views BrowserView, which Chord's windows do not have.
+--- a/chrome/browser/ui/extensions/extension_install_ui_desktop.cc
++++ b/chrome/browser/ui/extensions/extension_install_ui_desktop.cc
+@@ -160,7 +160,8 @@
+               }
+               BrowserView* browser_view =
+                   BrowserView::GetBrowserViewForBrowser(browser_interface);
+-              if (!browser_view->toolbar()) {
++              // Chord's windows, like WebUIBrowserWindow, have no BrowserView.
++              if (!browser_view || !browser_view->toolbar()) {
+                 return;
+               }
+               ExtensionsToolbarDesktop* extensions_toolbar =

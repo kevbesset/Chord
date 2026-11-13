@@ -13,6 +13,8 @@ What changes in Chord, version by version. Each change adds a line under
   "Delete Tab" is also in its context menu.
 - "Not Now" on "Update password?" no longer makes Chord quit: it leaves the saved
   password as it was.
+- Adding an extension no longer makes Chord quit when its "Extension installed" dialog
+  closes.
 
 ## 0.4.1 — 2026-11-10
 

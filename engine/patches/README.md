@@ -32,6 +32,7 @@ Rules, so that the update every four weeks stays a simple rebase:
 | `chord-username-first.patch` | A sign-in whose first page only asks for an email (`autocomplete="email"`, the password on the next page) offers the saved usernames and remembers the one typed: Chrome learns such forms from its crowdsourcing server, which ungoogled-chromium leaves out (`password_manager_util.cc`, `form_data_parser.cc`) |
 | `chord-device-choosers.patch` | Device choosers (WebUSB, WebHID, Web Serial, Web Bluetooth) hang from the top left of the page: their anchor looked for a Views `BrowserView` and crashed Chord (`bubble_anchor_util_views.cc`) |
 | `chord-modal-dialogs.patch` | Tab-modal dialogs (a site's sign-in, the screen sharing picker, passkeys) take the position Chord's window gives in screen coordinates: a host that is not a Views widget only had their size set, and they showed on whichever screen was active (`constrained_window_views.cc`) |
+| `chord-extension-installed.patch` | Closing the "Extension installed" dialog no longer crashes Chord: its callback, which points to the new extension in Chrome's toolbar, looked for a Views `BrowserView` that Chord's windows do not have (`extension_install_ui_desktop.cc`) |
 
 The call sites are declared in `engine/chord/browser/chord_hooks.h`.
 `--disable-chord-ui` at launch gives Chromium its interface back, for debugging.
