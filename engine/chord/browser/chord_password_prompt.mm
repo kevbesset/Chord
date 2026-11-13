@@ -57,11 +57,12 @@ class PasswordPrompt : public content::WebContentsUserData<PasswordPrompt> {
     request.allowTitle = l10n_util::GetNSString(
         update ? IDS_PASSWORD_MANAGER_UPDATE_BUTTON
                : IDS_PASSWORD_MANAGER_SAVE_BUTTON);
-    // "Never" is for saving only, as in Chrome's bubble.
+    // "Never" is for saving only, as in Chrome's bubble (the controller CHECKs it).
     request.blockTitle =
-        update ? @""
-               : l10n_util::GetNSString(
-                     IDS_PASSWORD_MANAGER_BUBBLE_BLOCKLIST_BUTTON);
+        controller_->state() == password_manager::ui::PENDING_PASSWORD_STATE
+            ? l10n_util::GetNSString(
+                  IDS_PASSWORD_MANAGER_BUBBLE_BLOCKLIST_BUTTON)
+            : @"";
     request.dismissTitle =
         l10n_util::GetNSString(IDS_PASSWORD_MANAGER_CANCEL_BUTTON);
     request_ = request;
@@ -95,15 +96,28 @@ class PasswordPrompt : public content::WebContentsUserData<PasswordPrompt> {
     if (!controller) {
       return;
     }
+    // Each answer is CHECKed against the state the controller was made in: "Not
+    // now" and "Never" belong to "Save password?", "No thanks" to "Update
+    // password?", as in Chrome's bubble.
+    bool saving =
+        controller->state() == password_manager::ui::PENDING_PASSWORD_STATE;
     switch (answer) {
       case kAllow:
         controller->OnSaveClicked();
         break;
       case kBlock:
-        controller->OnNeverForThisSiteClicked();
+        if (saving) {
+          controller->OnNeverForThisSiteClicked();
+        } else {
+          controller->OnNoThanksClicked();
+        }
         break;
       case kDismiss:
-        controller->OnNotNowClicked();
+        if (saving) {
+          controller->OnNotNowClicked();
+        } else {
+          controller->OnNoThanksClicked();
+        }
         break;
     }
   }

@@ -11,6 +11,8 @@ What changes in Chord, version by version. Each change adds a line under
 - The × of a pinned tab, in a folder or not, deletes it instead of doing nothing on a
   sleeping tab (⌘W still only unloads it, like Arc). ⇧⌘T puts it back in its place, and
   "Delete Tab" is also in its context menu.
+- "Not Now" on "Update password?" no longer makes Chord quit: it leaves the saved
+  password as it was.
 
 ## 0.4.1 — 2026-11-10
 
