@@ -57,6 +57,14 @@ extension BrowserState {
     public func delete(_ tab: Tab) { close(tab, deletingPinned: tab.isPinned) }
 
     private func close(_ tab: Tab, deletingPinned: Bool) {
+        // A page with a beforeunload handler ("Leave site?") answers first, like in
+        // other browsers: the tab stays until the user chooses to leave.
+        if let page = tab.page, page.askToClose?({ [weak self, weak tab] closed in
+            guard closed, let self, let tab, self.owningSpace(of: tab) != nil else { return }
+            self.close(tab, deletingPinned: deletingPinned)
+        }) == true {
+            return
+        }
         let space = owningSpace(of: tab) ?? activeSpace
         let wasSelected = space.selectedTabID == tab.id
         let wasVisible = visibleTabs.contains { $0 === tab }

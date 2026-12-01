@@ -351,6 +351,10 @@ HostContentSettingsMap* SettingsFor(content::WebContents* contents, GURL* url) {
 - (void)mediaDidChange:(BOOL)playing;
 // A new document: its media is not the previous one's.
 - (void)resetMedia;
+// The page's beforeunload answer to `askToClose:`, once known. Nil when ChordUI did
+// not ask; taken once.
+- (void (^)(BOOL))takeCloseAnswer;
+- (void)closeWasCancelled;
 @end
 
 void CaptureWatcher::Update(content::WebContents* contents) {
@@ -440,6 +444,13 @@ class PageObserver : public content::WebContentsObserver,
     [page_ notifyUpdate];
   }
   void WebContentsDestroyed() override { [page_ detach]; }
+  // The user chose to stay on the page ("Leave site?" cancelled). A confirmed close
+  // ends with the tab closed (TabClosed).
+  void BeforeUnloadFired(bool proceed) override {
+    if (!proceed) {
+      [page_ closeWasCancelled];
+    }
+  }
 
  private:
   ChordPage* __weak page_;
@@ -464,6 +475,8 @@ class PageObserver : public content::WebContentsObserver,
   // does not.
   int _playingMedia;
   BOOL _pausedByChord;
+  // Waits for the page's beforeunload answer (`askToClose:`).
+  void (^_closeAnswer)(BOOL);
 }
 
 @synthesize engine = _engine;
@@ -1124,6 +1137,49 @@ class PageObserver : public content::WebContentsObserver,
   controller.LoadIfNecessary();
 }
 
+// The page has beforeunload or unload handlers: Chromium closes the tab its own way,
+// asking the page first ("Leave site?", activating the tab), and ChordUI keeps it
+// until the answer. Without handlers, ChordUI closes it at once (dealloc).
+- (BOOL)askToClose:(void (^)(BOOL))completion {
+  if (_closeAnswer) {
+    return YES;
+  }
+  content::WebContents* contents = _webContents;
+  if (!contents || IsQuitting() ||
+      !contents->NeedToFireBeforeUnloadOrUnloadEvents()) {
+    return NO;
+  }
+  tabs::TabInterface* tab = tabs::TabInterface::MaybeGetFromContents(contents);
+  BrowserWindowInterface* browser =
+      tab ? tab->GetBrowserWindowInterface() : nullptr;
+  if (!browser) {
+    return NO;
+  }
+  TabStripModel* strip = browser->GetTabStripModel();
+  int index = strip->GetIndexOfWebContents(contents);
+  if (index == TabStripModel::kNoTab) {
+    return NO;
+  }
+  _closeAnswer = [completion copy];
+  strip->CloseWebContentsAt(index, TabCloseTypes::CLOSE_USER_GESTURE);
+  return YES;
+}
+
+- (void (^)(BOOL))takeCloseAnswer {
+  void (^answer)(BOOL) = _closeAnswer;
+  _closeAnswer = nil;
+  return answer;
+}
+
+- (void)closeWasCancelled {
+  void (^answer)(BOOL) = [self takeCloseAnswer];
+  if (answer) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      answer(NO);
+    });
+  }
+}
+
 // Docked DevTools: their WebContents fills the page's area, the page sits where the
 // DevTools' layout leaves room (the same strategy as Chromium's DevtoolsUIController).
 - (NSView*)devToolsView {
@@ -1265,12 +1321,19 @@ class TabWatcher : public TabStripModelObserver {
       return;
     }
     ChordEngine* engine = EngineFor(contents);
+    // The page said yes to ChordUI's close (`askToClose:`): ChordUI closes the tab
+    // its own way (archive, pinned tabs).
+    void (^answer)(BOOL) = [page takeCloseAnswer];
     [page detach];
     if (!engine || IsQuitting()) {
       return;
     }
     dispatch_async(dispatch_get_main_queue(), ^{
-      [engine announceClosedPage:page];
+      if (answer) {
+        answer(YES);
+      } else {
+        [engine announceClosedPage:page];
+      }
     });
   }
 };

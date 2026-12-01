@@ -15,6 +15,9 @@ What changes in Chord, version by version. Each change adds a line under
   password as it was.
 - Adding an extension no longer makes Chord quit when its "Extension installed" dialog
   closes.
+- A page that asks before you leave ("Leave site?") keeps its tab, or its little
+  window, until you answer: the tab closes only if you choose to leave, instead of
+  closing first and asking afterwards.
 
 ## 0.4.1 — 2026-11-10
 

@@ -228,6 +228,13 @@ import AppKit
     /// The page sleeps (put to sleep by ChordUI or by the engine, short of memory).
     @objc optional var isAsleep: Bool { get }
     @objc optional func wake()
+
+    /// ChordUI is about to close the page's tab. False when the page has nothing to ask:
+    /// ChordUI closes it at once. True when the page asks the user first ("Leave
+    /// site?", from its beforeunload handler): `completion` then says whether to close
+    /// the tab (true) or keep it (false), and the engine has already closed the page
+    /// on true.
+    @objc(askToClose:) optional func askToClose(_ completion: @escaping (Bool) -> Void) -> Bool
 }
 
 @objc(ChordWebPageDelegate) public protocol ChordWebPageDelegate: AnyObject {

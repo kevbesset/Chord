@@ -245,7 +245,7 @@ final class LittleWindowController: NSWindowController, NSWindowDelegate, NSText
     @objc func toggleDevTools(_ sender: Any?) { page?.toggleDevTools?() }
     @objc func openLocation(_ sender: Any?) { focusAddress() }
     @objc func newTab(_ sender: Any?) { focusAddress() }
-    @objc func closeTab(_ sender: Any?) { window?.close() }
+    @objc func closeTab(_ sender: Any?) { window?.performClose(sender) }
 
     @objc func copyURL(_ sender: Any?) {
         guard let url = page?.url else { return }
@@ -257,6 +257,15 @@ final class LittleWindowController: NSWindowController, NSWindowDelegate, NSText
     }
 
     // MARK: - Delegates
+
+    /// A page with a beforeunload handler ("Leave site?") answers first: the window
+    /// stays until the user chooses to leave.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard let page else { return true }
+        return page.askToClose?({ [weak self] closed in
+            if closed { self?.window?.close() }
+        }) != true
+    }
 
     func windowWillClose(_ notification: Notification) {
         page = nil

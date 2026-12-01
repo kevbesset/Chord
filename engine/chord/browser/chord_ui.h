@@ -99,6 +99,7 @@
 - (BOOL)sleep;
 @property(nonatomic, readonly) BOOL isAsleep;
 - (void)wake;
+- (BOOL)askToClose:(void (^)(BOOL closed))completion;
 @end
 
 @protocol ChordPermissionRequest <NSObject>
