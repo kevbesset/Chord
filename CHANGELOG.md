@@ -6,6 +6,11 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+## 0.4.2 — 2026-12-03
+
+Rename tabs like in Arc, the × of a pinned tab deletes it, and Chord no longer quits
+after "Update password?" or adding an extension.
+
 ### Added
 
 - Rename a tab like in Arc: double-click it in the sidebar, or "Rename…" in its
