@@ -29,6 +29,9 @@ public final class Tab {
     /// moves the tab away from it, closing the tab brings it back there.
     public internal(set) var pinnedURL: URL?
     var pinnedTitle: String?
+    /// The name the user gave the tab (double-click or "Rename…" in the sidebar), like
+    /// Arc's: shown instead of the page's title, wherever the page goes. Nil: the title.
+    public internal(set) var customTitle: String?
     /// The tab's page: nil when the tab has not loaded since launch, or was put to sleep
     /// by an engine that cannot keep a sleeping page (see `isAwake`).
     var page: ChordWebPage?
@@ -36,10 +39,11 @@ public final class Tab {
     var lastSelected: Date
 
     init(id: UUID = UUID(), url: URL?, title: String = "", section: TabSection = .today, lastSelected: Date = .distantPast,
-         pinnedURL: URL? = nil, pinnedTitle: String? = nil) {
+         pinnedURL: URL? = nil, pinnedTitle: String? = nil, customTitle: String? = nil) {
         self.id = id
         self.url = url
         self.title = title
+        self.customTitle = customTitle
         self.section = section
         self.lastSelected = lastSelected
         if section != .today {
@@ -85,6 +89,7 @@ public final class Tab {
     }
 
     public var displayTitle: String {
+        if let customTitle { return customTitle }
         if !title.isEmpty { return title }
         if let host = url?.host, !host.isEmpty { return host }
         return url?.absoluteString ?? String(localized: "New Tab", bundle: .chordUI)

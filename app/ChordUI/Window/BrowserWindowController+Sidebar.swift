@@ -20,6 +20,11 @@ extension BrowserWindowController: SidebarDelegate {
     func sidebarClose(_ tab: Tab) { state.close(tab) }
     func sidebarDelete(_ tab: Tab) { state.delete(tab) }
     func sidebarToggleMute(_ tab: Tab) { state.toggleMute(tab) }
+
+    func sidebarRename(_ tab: Tab, to name: String?, returnFocus: Bool) {
+        if let name { state.rename(tab, to: name) }
+        if returnFocus, window?.firstResponder === window { focusPage() }
+    }
     func sidebarTogglePin(_ tab: Tab) { state.togglePin(tab) }
     func sidebarToggleFavorite(_ tab: Tab) { state.toggleFavorite(tab) }
     func sidebarSplit(_ tab: Tab) { state.addToSplit(tab) }

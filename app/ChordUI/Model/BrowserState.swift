@@ -41,7 +41,7 @@ public struct ArchivedTab {
     init(snapshot: TabSnapshot, spaceID: UUID, date: Date) {
         id = snapshot.id
         url = snapshot.url
-        title = snapshot.title
+        title = snapshot.customTitle.flatMap { $0.isEmpty ? nil : $0 } ?? snapshot.title
         self.spaceID = spaceID
         self.date = date
         self.snapshot = snapshot

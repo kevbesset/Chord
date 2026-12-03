@@ -64,12 +64,25 @@ class SidebarRowCellView: NSTableCellView {
     }
 }
 
-final class TabCellView: SidebarRowCellView {
+final class TabCellView: SidebarRowCellView, NSTextFieldDelegate {
     static let reuseID = NSUserInterfaceItemIdentifier("TabCell")
+
+    /// The end of a rename: the name typed, or nil when Escape cancelled it, and whether
+    /// a key ended it (Return or Escape) rather than a click elsewhere.
+    struct RenameEnd {
+        let name: String?
+        let byKey: Bool
+    }
 
     var onClose: (() -> Void)?
     var onToggleMute: (() -> Void)?
     var onStopSharing: (() -> Void)?
+    var onRenameEnd: ((RenameEnd) -> Void)?
+    /// The title is being edited in place, like Arc's.
+    private(set) var isRenaming = false
+    /// The title stops before the buttons; while renaming, the field takes the row.
+    private var titleTrailing: NSLayoutConstraint!
+    private var renameTrailing: NSLayoutConstraint!
     private let tile = FaviconTileView(size: 16)
     private let titleLabel = NSTextField(labelWithString: "")
     private let splitIcon = NSImageView(image: Theme.symbol("rectangle.split.2x1", size: 10) ?? NSImage())
@@ -98,7 +111,6 @@ final class TabCellView: SidebarRowCellView {
             tile.centerYAnchor.constraint(equalTo: centerYAnchor),
             titleLabel.leadingAnchor.constraint(equalTo: tile.trailingAnchor, constant: 10),
             titleLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
-            titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: sharingButton.leadingAnchor, constant: -2),
             sharingButton.trailingAnchor.constraint(equalTo: audioButton.leadingAnchor, constant: -2),
             sharingButton.centerYAnchor.constraint(equalTo: centerYAnchor),
             audioButton.trailingAnchor.constraint(equalTo: splitIcon.leadingAnchor, constant: -2),
@@ -108,11 +120,16 @@ final class TabCellView: SidebarRowCellView {
             closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -6),
             closeButton.centerYAnchor.constraint(equalTo: centerYAnchor),
         ])
+        titleTrailing = titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: sharingButton.leadingAnchor, constant: -2)
+        renameTrailing = titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8)
+        titleTrailing.isActive = true
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     func configure(tab: Tab, selected: Bool, inSplit: Bool) {
+        // A recycled cell drops a rename in progress: the list starts it again.
+        stopRenaming()
         tile.configure(url: tab.url, fallback: tab.displayTitle)
         titleLabel.stringValue = tab.displayTitle
         titleLabel.font = .systemFont(ofSize: 13, weight: selected ? .medium : .regular)
@@ -142,7 +159,87 @@ final class TabCellView: SidebarRowCellView {
 
     override func refreshState() {
         super.refreshState()
-        closeButton.isHidden = !(isHovered || isActive)
+        closeButton.isHidden = isRenaming || !(isHovered || isActive)
+    }
+
+    // MARK: - Renaming
+
+    /// Turns the title into a text field holding `text`, with `selection` selected (all
+    /// of it by default).
+    func beginRenaming(text: String, selection: NSRange? = nil) {
+        guard let window else { return }
+        isRenaming = true
+        titleLabel.stringValue = text
+        titleLabel.textColor = .labelColor
+        titleLabel.isEditable = true
+        titleLabel.isSelectable = true
+        titleLabel.delegate = self
+        titleLabel.lineBreakMode = .byClipping
+        titleLabel.cell?.isScrollable = true
+        titleTrailing.isActive = false
+        renameTrailing.isActive = true
+        // The buttons come back when the list shows the tab again (`configure`).
+        for button in [audioButton, sharingButton] { button.isHidden = true }
+        splitIcon.isHidden = true
+        refreshState()
+        layoutSubtreeIfNeeded()
+        guard window.makeFirstResponder(titleLabel), let editor = titleLabel.currentEditor() else {
+            stopRenaming()
+            return
+        }
+        let length = (text as NSString).length
+        if let selection, NSMaxRange(selection) <= length {
+            editor.selectedRange = selection
+        } else {
+            editor.selectAll(nil)
+        }
+    }
+
+    /// The text being typed and its selection, while renaming.
+    var renameDraft: (text: String, selection: NSRange)? {
+        guard isRenaming else { return nil }
+        let editor = titleLabel.currentEditor()
+        return (editor?.string ?? titleLabel.stringValue, editor?.selectedRange ?? NSRange(location: 0, length: 0))
+    }
+
+    /// Leaves the text field without saying anything (the cell is about to show another
+    /// tab, or the list reloads). The caller shows the tab again (`configure`).
+    func stopRenaming() {
+        guard isRenaming else { return }
+        isRenaming = false
+        titleLabel.abortEditing()
+        titleLabel.isEditable = false
+        titleLabel.isSelectable = false
+        titleLabel.delegate = nil
+        titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.cell?.isScrollable = false
+        renameTrailing.isActive = false
+        titleTrailing.isActive = true
+        refreshState()
+    }
+
+    private func finishRenaming(_ name: String?, byKey: Bool) {
+        guard isRenaming else { return }
+        let onRenameEnd = onRenameEnd
+        stopRenaming()
+        onRenameEnd?(RenameEnd(name: name, byKey: byKey))
+    }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+        switch selector {
+        case #selector(NSResponder.insertNewline(_:)):
+            finishRenaming(textView.string, byKey: true)
+        case #selector(NSResponder.cancelOperation(_:)):
+            finishRenaming(nil, byKey: true)
+        default:
+            return false
+        }
+        return true
+    }
+
+    /// A click elsewhere keeps the name typed, like Finder.
+    func controlTextDidEndEditing(_ notification: Notification) {
+        finishRenaming(titleLabel.stringValue, byKey: false)
     }
 
     @objc private func closeClicked() { onClose?() }

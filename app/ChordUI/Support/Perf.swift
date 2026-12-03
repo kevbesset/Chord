@@ -23,6 +23,8 @@ public enum Perf {
         "find.open": 50,
         "extension.popup": 50,
         "quit.confirm": 50,
+        // A tab's title turning into a text field (double-click, "Rename…").
+        "tab.rename": 50,
         "app.launch": 1000,
     ]
 

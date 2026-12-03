@@ -63,8 +63,11 @@ public enum ArcImport {
         func tab(from item: [String: Any], section: TabSection) -> Tab? {
             guard let data = item["data"] as? [String: Any], let tab = data["tab"] as? [String: Any],
                   let string = tab["savedURL"] as? String, let url = URL(string: string) else { return nil }
-            let title = (item["title"] as? String) ?? (tab["savedTitle"] as? String) ?? ""
-            return Tab(url: url, title: title, section: section)
+            // Arc's item title is the name the user gave the tab; savedTitle, the page's.
+            let custom = (item["title"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let saved = (tab["savedTitle"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let title = saved ?? custom ?? ""
+            return Tab(url: url, title: title, section: section, customTitle: custom == saved ? nil : custom)
         }
 
         /// The pinned items under a container or folder, folders kept.

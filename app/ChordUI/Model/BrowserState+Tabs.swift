@@ -315,6 +315,17 @@ extension BrowserState {
         scheduleSave()
     }
 
+    /// Gives a tab its own name, like Arc's: shown instead of the page's title. An empty
+    /// name, or the page's own title, gives the tab back its page's title.
+    public func rename(_ tab: Tab, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let custom = trimmed.isEmpty || trimmed == tab.title ? nil : trimmed
+        guard custom != tab.customTitle else { return }
+        tab.customTitle = custom
+        changes.send(.tab(tab.id))
+        scheduleSave()
+    }
+
     /// Remembers whether a folder is open. The outline view already shows it.
     public func setExpanded(_ folder: Folder, _ expanded: Bool) {
         guard folder.isExpanded != expanded else { return }

@@ -6,6 +6,12 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+### Added
+
+- Rename a tab like in Arc: double-click it in the sidebar, or "Rename…" in its
+  context menu. Return keeps the name, Escape cancels, an empty name gives the tab
+  back its page's title. Tabs renamed in Arc keep their name when imported.
+
 ### Changed
 
 - Chord is built with Swift 6 and with LLVM 23.1.6 against the macOS 27 SDK (Xcode 27),

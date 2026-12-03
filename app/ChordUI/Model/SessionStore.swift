@@ -10,6 +10,8 @@ struct TabSnapshot: Codable {
     var pinnedTitle: String?
     /// When the tab was last shown, for the archive. Missing in older sessions.
     var lastActive: Date?
+    /// The name the user gave the tab. Missing when it shows the page's title.
+    var customTitle: String?
 }
 
 /// A tab of the archive: closed with ⌘W, or left unused (see `ChordSettings.archiveAfter`).
@@ -93,12 +95,13 @@ extension Tab {
     convenience init(snapshot: TabSnapshot, section: TabSection) {
         self.init(id: snapshot.id, url: snapshot.url, title: snapshot.title, section: section,
                   lastSelected: snapshot.lastActive ?? Date(),
-                  pinnedURL: snapshot.pinnedURL, pinnedTitle: snapshot.pinnedTitle)
+                  pinnedURL: snapshot.pinnedURL, pinnedTitle: snapshot.pinnedTitle,
+                  customTitle: snapshot.customTitle.flatMap { $0.isEmpty ? nil : $0 })
     }
 
     var snapshot: TabSnapshot {
         TabSnapshot(id: id, url: url, title: title, pinnedURL: pinnedURL, pinnedTitle: pinnedTitle,
-                    lastActive: lastSelected == .distantPast ? nil : lastSelected)
+                    lastActive: lastSelected == .distantPast ? nil : lastSelected, customTitle: customTitle)
     }
 }
 

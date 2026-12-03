@@ -31,6 +31,8 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
     private var splitIDs: Set<UUID> = []
     /// True while folders are opened to match the model, so that it is not saved back.
     private var restoringExpansion = false
+    /// The tab whose title is being edited in place.
+    private var renamingTab: Tab?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -54,6 +56,7 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         outline.delegate = self
         outline.target = self
         outline.action = #selector(rowClicked)
+        outline.doubleAction = #selector(rowDoubleClicked)
         outline.onMiddleClick = { [weak self] row in
             guard let self, let tab = self.outline.item(atRow: row) as? Tab else { return }
             self.delegate?.sidebarClose(tab)
@@ -97,10 +100,22 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
             + (space.pinnedItems.isEmpty ? [] : [ListMarker.separator])
             + [ListMarker.header, ListMarker.newTab]
             + space.today
+        // Reloading recycles the rows: a rename in progress goes on in the new one.
+        let renamingCell = renamingTab.flatMap { cell(for: $0) }
+        let draft = renamingCell?.renameDraft
+        renamingCell?.stopRenaming()
         outline.reloadData()
         restoringExpansion = true
         expandSaved(space.pinnedItems)
         restoringExpansion = false
+        if let tab = renamingTab {
+            if let draft, space.allTabs.contains(where: { $0 === tab }), let cell = cell(for: tab, make: true) {
+                cell.beginRenaming(text: draft.text, selection: draft.selection)
+                if !cell.isRenaming { renamingTab = nil }
+            } else {
+                renamingTab = nil
+            }
+        }
         // New tabs go to the bottom of the list: the one just selected stays in sight.
         if selectionChanged, let selectedID,
            let tab = space.allTabs.first(where: { $0.id == selectedID }) {
@@ -118,8 +133,40 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
 
     /// Redraws one tab's row (title, URL or icon changed) without reloading the list.
     func reloadTab(id: UUID) {
-        guard let tab = space?.allTabs.first(where: { $0.id == id }) else { return }
+        guard let tab = space?.allTabs.first(where: { $0.id == id }), tab !== renamingTab else { return }
         outline.reloadItem(tab)
+    }
+
+    private func cell(for tab: Tab, make: Bool = false) -> TabCellView? {
+        let row = outline.row(forItem: tab)
+        guard row >= 0 else { return nil }
+        return outline.view(atColumn: 0, row: row, makeIfNecessary: make) as? TabCellView
+    }
+
+    // MARK: - Renaming
+
+    /// Edits the tab's title in place, like Arc's (double-click, or "Rename…").
+    func beginRenaming(_ tab: Tab) {
+        let interval = Perf.begin("tab.rename")
+        defer { interval.end() }
+        let row = outline.row(forItem: tab)
+        guard row >= 0 else { return }
+        outline.scrollRowToVisible(row)
+        guard let cell = cell(for: tab, make: true) else { return }
+        renamingTab = tab
+        cell.beginRenaming(text: tab.displayTitle)
+        if !cell.isRenaming { renamingTab = nil }
+    }
+
+    private func renameEnded(_ tab: Tab, _ end: TabCellView.RenameEnd) {
+        guard renamingTab === tab else { return }
+        renamingTab = nil
+        // After the text field's own work: the row is shown again, renamed or not.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if self.outline.row(forItem: tab) >= 0 { self.outline.reloadItem(tab) }
+            self.delegate?.sidebarRename(tab, to: end.name, returnFocus: end.byKey)
+        }
     }
 
     /// Slides the list sideways when the Space changes, in the direction of the switch.
@@ -160,6 +207,7 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
             cell.onClose = { [weak self] in self?.delegate?.sidebarDelete(tab) }
             cell.onToggleMute = { [weak self] in self?.delegate?.sidebarToggleMute(tab) }
             cell.onStopSharing = { tab.page?.stopSharing?() }
+            cell.onRenameEnd = { [weak self] end in self?.renameEnded(tab, end) }
             return cell
         case let folder as Folder:
             let cell = outlineView.makeView(withIdentifier: FolderCellView.reuseID, owner: nil) as? FolderCellView ?? FolderCellView()
@@ -214,6 +262,13 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         default:
             break
         }
+    }
+
+    /// Like Arc: a double-click on a tab renames it. Its first click has selected it.
+    @objc private func rowDoubleClicked() {
+        let row = outline.clickedRow
+        guard row >= 0, let tab = outline.item(atRow: row) as? Tab else { return }
+        beginRenaming(tab)
     }
 
     // MARK: - Drag and drop
@@ -326,6 +381,11 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
     }
 
     private func tabMenu(_ menu: NSMenu, _ tab: Tab) {
+        menu.addItem(closureItem(String(localized: "Rename…", bundle: .chordUI)) { [weak self] in
+            // Once the menu has closed, so that the text field keeps the focus.
+            DispatchQueue.main.async { self?.beginRenaming(tab) }
+        })
+        menu.addItem(.separator())
         menu.addItem(closureItem(String(localized: "Add to Favorites", bundle: .chordUI)) { [weak self] in self?.delegate?.sidebarToggleFavorite(tab) })
         menu.addItem(closureItem(tab.isPinned ? String(localized: "Unpin", bundle: .chordUI) : String(localized: "Pin", bundle: .chordUI)) { [weak self] in self?.delegate?.sidebarTogglePin(tab) })
         menu.addItem(closureItem(String(localized: "New Folder with This Tab", bundle: .chordUI)) { [weak self] in self?.delegate?.sidebarNewFolder(with: tab) })

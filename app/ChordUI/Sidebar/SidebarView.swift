@@ -12,6 +12,10 @@ protocol SidebarDelegate: AnyObject {
     /// The × of a tab: closes it, and deletes a pinned one (⌘W only unloads it).
     func sidebarDelete(_ tab: Tab)
     func sidebarToggleMute(_ tab: Tab)
+    /// The end of renaming a tab in place: its new name (empty for the page's title), or
+    /// nil when cancelled. `returnFocus`: ended with Return or Escape, the page takes the
+    /// keyboard back.
+    func sidebarRename(_ tab: Tab, to name: String?, returnFocus: Bool)
     func sidebarTogglePin(_ tab: Tab)
     func sidebarToggleFavorite(_ tab: Tab)
     func sidebarSplit(_ tab: Tab)
