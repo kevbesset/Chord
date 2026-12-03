@@ -343,7 +343,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
                 view.postsFrameChangedNotifications = true
                 trafficLightObservers.append(NotificationCenter.default.addObserver(
                     forName: NSView.frameDidChangeNotification, object: view, queue: .main) { [weak self] _ in
-                    self?.schedulePositionTrafficLights()
+                    MainActor.assumeIsolated { self?.schedulePositionTrafficLights() }
                 })
             }
         }

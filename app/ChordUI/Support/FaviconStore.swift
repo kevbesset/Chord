@@ -64,7 +64,7 @@ public final class FaviconStore {
         let session = session
         Task {
             let data = await Self.discoverIcon(near: url, session: session)
-            await MainActor.run { self.finish(key, data: data) }
+            finish(key, data: data)
         }
         return nil
     }
@@ -110,8 +110,8 @@ public final class FaviconStore {
 
     // MARK: - Discovery
 
-    /// The site's declared icons, best first, then /favicon.ico.
-    private static func discoverIcon(near url: URL, session: URLSession) async -> Data? {
+    /// The site's declared icons, best first, then /favicon.ico. Off the main thread.
+    @concurrent private nonisolated static func discoverIcon(near url: URL, session: URLSession) async -> Data? {
         var components = URLComponents()
         components.scheme = url.scheme
         components.host = url.host
@@ -133,7 +133,7 @@ public final class FaviconStore {
         return nil
     }
 
-    private static func download(_ url: URL, session: URLSession) async -> Data? {
+    private nonisolated static func download(_ url: URL, session: URLSession) async -> Data? {
         guard let (data, response) = try? await session.data(from: url),
               (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
               let image = NSImage(data: data), image.isValid, image.size.width > 0 else { return nil }
@@ -143,7 +143,7 @@ public final class FaviconStore {
     /// `<link rel="icon">` and friends, ranked for a 16 to 20 pt icon on a Retina screen:
     /// sized icons of 32 px and up first (smallest first), then unsized ones, then
     /// apple-touch icons (app-icon look), then tiny ones. Mask icons are monochrome: skipped.
-    static func iconLinks(in html: String, base: URL) -> [URL] {
+    nonisolated static func iconLinks(in html: String, base: URL) -> [URL] {
         guard let tagPattern = try? NSRegularExpression(pattern: "<link\\b[^>]*>", options: .caseInsensitive) else { return [] }
         var ranked: [(score: Int, url: URL)] = []
         let range = NSRange(html.startIndex..., in: html)
@@ -167,7 +167,7 @@ public final class FaviconStore {
         return ranked.sorted { $0.score < $1.score }.map(\.url)
     }
 
-    private static func attribute(_ name: String, in tag: String) -> String? {
+    private nonisolated static func attribute(_ name: String, in tag: String) -> String? {
         let pattern = "\\b\(name)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))"
         guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
               let match = regex.firstMatch(in: tag, range: NSRange(tag.startIndex..., in: tag)) else { return nil }

@@ -3,4 +3,4 @@
 # smaller to run. Still no PGO (its profiles come from Google) and no symbols.
 is_official_build = true
 use_thin_lto = true
-mac_sdk_path = "//out/Release/sdk/MacOSX26.5.sdk"
+mac_sdk_path = "//out/Release/sdk/MacOSX.sdk"

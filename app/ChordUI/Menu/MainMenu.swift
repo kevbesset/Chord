@@ -20,21 +20,21 @@ public enum MainMenu {
             .separator(),
             item(String(localized: "Settings…", bundle: .chordUI), #selector(C.showSettings(_:)), ","),
             // Handled by ChordUIHost's app actions.
-            item(String(localized: "Make \(appName) the Default Browser", bundle: .chordUI), Selector(("makeDefaultBrowser:"))),
+            item(String(localized: "Make \(appName) the Default Browser", bundle: .chordUI), #selector(AppActions.makeDefaultBrowser(_:))),
             .separator(),
             item(String(localized: "Hide \(appName)", bundle: .chordUI), #selector(NSApplication.hide(_:)), "h"),
             item(String(localized: "Hide Others", bundle: .chordUI), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item(String(localized: "Show All", bundle: .chordUI), #selector(NSApplication.unhideAllApplications(_:))),
             .separator(),
             // Handled by ChordUIHost's app actions: it asks first, like Arc.
-            item(String(localized: "Quit \(appName)", bundle: .chordUI), Selector(("confirmQuit:")), "q"),
+            item(String(localized: "Quit \(appName)", bundle: .chordUI), #selector(AppActions.confirmQuit(_:)), "q"),
         ]))
 
         main.addItem(submenu(String(localized: "File", bundle: .chordUI), [
             item(String(localized: "New Tab", bundle: .chordUI), #selector(C.newTab(_:)), "t"),
             // Handled by ChordUIHost's app actions, so that they work with no window open.
-            item(String(localized: "New Window", bundle: .chordUI), Selector(("newWindow:")), "n"),
-            item(String(localized: "New Private Window", bundle: .chordUI), Selector(("newPrivateWindow:")), "n", [.command, .shift]),
+            item(String(localized: "New Window", bundle: .chordUI), #selector(AppActions.newWindow(_:)), "n"),
+            item(String(localized: "New Private Window", bundle: .chordUI), #selector(AppActions.newPrivateWindow(_:)), "n", [.command, .shift]),
             item(String(localized: "New Little Window", bundle: .chordUI), #selector(C.newLittleWindow(_:)), "n", [.command, .option]),
             item(String(localized: "Open Location", bundle: .chordUI), #selector(C.openLocation(_:)), "l"),
             .separator(),

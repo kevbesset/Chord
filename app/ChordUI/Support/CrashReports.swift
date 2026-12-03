@@ -3,7 +3,10 @@ import AppKit
 /// After a crash, the next launch turns macOS's report into a short, readable one in
 /// ~/Library/Logs/Chord (the latest also as latest-crash.md), and offers to copy it:
 /// enough to debug the crash without digging through the system's reports.
-enum CrashReports {
+///
+/// Reading and writing the reports happens off the main thread: only `checkForCrash`
+/// and the alert run on it.
+nonisolated enum CrashReports {
     static let directory = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Logs/Chord", isDirectory: true)
     private static let systemReports = FileManager.default.homeDirectoryForCurrentUser
@@ -12,20 +15,26 @@ enum CrashReports {
 
     /// Looks for a crash of the browser since the last launch, writes its summary and
     /// asks the user, over `window`, what to do with it.
-    static func checkForCrash(appName: String, over window: NSWindow?) {
+    @MainActor static func checkForCrash(appName: String, over window: NSWindow?) {
         let defaults = UserDefaults.standard
         let lastCheck = defaults.object(forKey: lastCheckKey) as? Date ?? .distantPast
         defaults.set(Date(), forKey: lastCheckKey)
-        DispatchQueue.global(qos: .utility).async {
-            guard let report = newestReport(of: appName, since: lastCheck),
-                  let summary = summary(of: report) else { return }
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
-            let file = directory.appendingPathComponent("crash-\(stamp).md")
-            try? summary.text.write(to: file, atomically: true, encoding: .utf8)
-            try? summary.text.write(to: directory.appendingPathComponent("latest-crash.md"), atomically: true, encoding: .utf8)
-            DispatchQueue.main.async { offer(summary, file: file, over: window) }
+        Task {
+            guard let (summary, file) = await writeReport(of: appName, since: lastCheck) else { return }
+            offer(summary, file: file, over: window)
         }
+    }
+
+    /// The summary of the newest crash since `date`, written to ~/Library/Logs/Chord.
+    @concurrent private static func writeReport(of appName: String, since date: Date) async -> (Summary, URL)? {
+        guard let report = newestReport(of: appName, since: date),
+              let summary = summary(of: report) else { return nil }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let file = directory.appendingPathComponent("crash-\(stamp).md")
+        try? summary.text.write(to: file, atomically: true, encoding: .utf8)
+        try? summary.text.write(to: directory.appendingPathComponent("latest-crash.md"), atomically: true, encoding: .utf8)
+        return (summary, file)
     }
 
     private static func newestReport(of appName: String, since date: Date) -> URL? {
@@ -98,7 +107,7 @@ enum CrashReports {
         return content.split(separator: "\n", maxSplits: 1).dropFirst().first.map(String.init)
     }
 
-    private static func offer(_ summary: Summary, file: URL, over window: NSWindow?) {
+    @MainActor private static func offer(_ summary: Summary, file: URL, over window: NSWindow?) {
         let alert = NSAlert()
         alert.messageText = String(localized: "Chord quit unexpectedly", bundle: .chordUI)
         let path = file.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")

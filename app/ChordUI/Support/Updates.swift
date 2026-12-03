@@ -85,7 +85,7 @@ final class Updates: NSObject, SPUUpdaterDelegate {
                  immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
         installNow = immediateInstallHandler
         if case .downloading = state {
-            DispatchQueue.main.async(execute: immediateInstallHandler)
+            DispatchQueue.main.async { [weak self] in self?.installNow?() }
             return true
         }
         state = .ready(version: item.displayVersionString)

@@ -21,7 +21,7 @@ final class SettingsWindowController: NSWindowController {
         // must not take keys typed elsewhere.
         for name in [NSWindow.didResignKeyNotification, NSWindow.willCloseNotification] {
             NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak model] _ in
-                model?.stopRecording()
+                MainActor.assumeIsolated { model?.stopRecording() }
             }
         }
     }

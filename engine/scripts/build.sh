@@ -27,9 +27,16 @@ done
 OUT="$SRC/out/Chord"
 $RELEASE && OUT="$SRC/out/Release"
 export PATH="/opt/homebrew/opt/python@3.13/libexec/bin:$PATH"
-export SDKROOT="${SDKROOT:-/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk}"
+# Xcode's macOS SDK.
+export SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
 
 [ -f "$SRC/.chord-prepared" ] || { echo "Run engine/scripts/prepare.sh first"; exit 1; }
+
+# Chord's clang/LLVM (toolchain.sh, built once per version), which args.gn names in
+# clang_base_path. The LLVM ungoogled-chromium-macos downloads stays in
+# third_party/llvm-build, unused: its linker can't read Xcode 27's SDK.
+"$ENGINE_DIR/scripts/toolchain.sh"
+CLANG_BASE_PATH="clang_base_path = \"$ENGINE_DIR/vendor/llvm/current\""
 
 # //chord lives in this repository; Chromium sees it at src/chord.
 ln -sfn "$ENGINE_DIR/chord" "$SRC/chord"
@@ -52,9 +59,14 @@ done < "$ENGINE_DIR/patches/series"
 # the resources are not rebuilt each time.
 rsync -rc "$ENGINE_DIR/branding/src/" "$SRC/"
 
+mkdir -p "$OUT/sdk"
+ln -sfn "$SDKROOT" "$OUT/sdk/MacOSX.sdk"
+# Chord's GN arguments changed since the last generation: generate again.
+if [ "$ENGINE_DIR/chord.gn" -nt "$OUT/args.gn" ] || [ "$ENGINE_DIR/chord-release.gn" -nt "$OUT/args.gn" ] \
+  || ! grep -qxF "$CLANG_BASE_PATH" "$OUT/args.gn" 2>/dev/null; then
+  GEN=true
+fi
 if [ ! -f "$OUT/args.gn" ] || $GEN; then
-  mkdir -p "$OUT/sdk"
-  ln -sfn "$SDKROOT" "$OUT/sdk/MacOSX26.5.sdk"
   # Chord's arguments: chord.gn, and for a release chord-release.gn over it.
   chord_args="$(cat "$ENGINE_DIR/chord.gn")"
   if $RELEASE; then
@@ -69,6 +81,8 @@ if [ ! -f "$OUT/args.gn" ] || $GEN; then
       | grep -vE "^($(echo $ours | tr ' ' '|'))[[:space:]]*="
     echo 'target_cpu = "arm64"'
     echo "$chord_args"
+    # A path of this Mac: not in chord.gn.
+    echo "$CLANG_BASE_PATH"
   } > "$OUT/args.gn"
   (cd "$SRC" && ./out/gn gen "$OUT")
 fi

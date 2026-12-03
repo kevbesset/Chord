@@ -82,8 +82,8 @@ In short:
 - **Faithful to Arc for UX**, shortcuts included, with Chord's own look: glass
   (`NSVisualEffectView`) rather than flat colors. All shortcuts are declared in
   `app/ChordUI/Menu/MainMenu.swift`.
-- **Swift 5**, `SWIFT_STRICT_CONCURRENCY = minimal`, no `@MainActor` annotations on
-  ChordUI types for now.
+- **Swift 6**, ChordUI on the main actor by default: mark code that runs off the main
+  thread `nonisolated` (`@concurrent` for async work that must leave it).
 - **Edit `app/project.yml`, never `Chord.xcodeproj`**: the project is generated from it
   (and ignored by git).
 - **Chromium patches stay tiny and isolated** ([`engine/patches/README.md`](engine/patches/README.md)):

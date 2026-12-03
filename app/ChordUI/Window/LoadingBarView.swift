@@ -46,8 +46,10 @@ final class LoadingBarView: NSView {
                 context.duration = 0.35
                 self.animator().alphaValue = 0
             }, completionHandler: { [weak self] in
-                guard let self, !self.isLoading else { return }
-                self.sweep.removeAnimation(forKey: "sweep")
+                MainActor.assumeIsolated {
+                    guard let self, !self.isLoading else { return }
+                    self.sweep.removeAnimation(forKey: "sweep")
+                }
             })
         }
     }

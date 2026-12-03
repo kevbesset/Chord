@@ -32,11 +32,14 @@ the next ones only recompile what changed.
 
 Good to know:
 
-- **macOS SDK 26.5.** The linker that ships with Chromium 156 can't read Xcode 27's
-  macOS 27 SDK. The scripts use the Command Line Tools one
-  (`/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk`), linked into the output
-  folder for GN.
-- **No precompiled headers**: they fail with ungoogled-chromium's clang.
+- **Chord's own clang/LLVM.** ungoogled-chromium-macos downloads LLVM 23.1.0, whose
+  linker can't read Xcode 27's macOS SDK. `scripts/toolchain.sh` builds LLVM 23.1.6
+  from source into `engine/vendor/llvm` (about an hour, once per version; needs
+  `brew install cmake`), and `build.sh` names it in `clang_base_path` (a path of this
+  Mac, so in `args.gn`, not `chord.gn`). To move to another LLVM, change `VERSION` and
+  `SHA256` in `toolchain.sh`.
+- **Xcode's macOS SDK** (`xcrun --show-sdk-path`), linked into the output folder for GN.
+- **No precompiled headers**: they fail with an LLVM release clang.
 - `prepare.sh` picks up where it stopped (`.chord-step-*` markers in the sources).
 
 ### How Chord plugs in (steps 2 to 5)

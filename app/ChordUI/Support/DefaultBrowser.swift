@@ -24,17 +24,18 @@ enum DefaultBrowser {
 
     /// Asks macOS to make Chord the default browser; `completion` gets the result once
     /// the user has answered the system's dialog. Follows Chromium's SetAsDefaultBrowser.
-    static func makeChord(completion: @escaping (Bool) -> Void) {
+    static func makeChord(completion: @escaping @MainActor (Bool) -> Void) {
         let workspace = NSWorkspace.shared
         let app = Bundle.main.bundleURL
+        // Launch Services answers on a queue of its own.
         workspace.setDefaultApplication(at: app, toOpenURLsWithScheme: "http") { error in
             // Asking for https after a "Keep Safari" would show the dialog a second time.
             guard error == nil else {
-                DispatchQueue.main.async { completion(isChord) }
+                Task { @MainActor in completion(isChord) }
                 return
             }
-            workspace.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { _ in
-                DispatchQueue.main.async { completion(isChord) }
+            NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "https") { _ in
+                Task { @MainActor in completion(isChord) }
             }
         }
         // From macOS 26.4, HTML files bring a second confirmation, from the Finder.

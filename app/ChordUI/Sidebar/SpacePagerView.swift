@@ -90,7 +90,7 @@ final class SpacePagerView: NSView {
     }
 
     /// Glides to `target` (0, or a full width either way) in `duration`, then calls back.
-    func animateOffset(to target: CGFloat, duration: TimeInterval, completion: @escaping () -> Void) {
+    func animateOffset(to target: CGFloat, duration: TimeInterval, completion: @escaping @MainActor () -> Void) {
         let neighborTarget = neighborFrame(for: offset).offsetBy(dx: target - offset, dy: 0)
         offset = target
         NSAnimationContext.runAnimationGroup({ context in
@@ -98,7 +98,7 @@ final class SpacePagerView: NSView {
             context.timingFunction = Theme.motionCurve
             current.animator().frame = bounds.offsetBy(dx: target, dy: 0)
             neighbor.animator().frame = neighborTarget
-        }, completionHandler: completion)
+        }, completionHandler: { MainActor.assumeIsolated { completion() } })
     }
 
     /// Back to the active Space alone.

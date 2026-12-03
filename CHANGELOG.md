@@ -6,6 +6,11 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+### Changed
+
+- Chord is built with Swift 6 and with LLVM 23.1.6 against the macOS 27 SDK (Xcode 27),
+  instead of Swift 5, LLVM 23.1.0 and the macOS 26.5 SDK.
+
 ### Fixed
 
 - The × of a pinned tab, in a folder or not, deletes it instead of doing nothing on a

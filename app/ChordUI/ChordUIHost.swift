@@ -32,7 +32,7 @@ public final class ChordUIHost: NSObject {
         self.engine = engine
         state = BrowserState(engine: engine, store: SessionStore(directory: supportDirectory))
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
-            saveNow()
+            MainActor.assumeIsolated { saveNow() }
         }
 
         let controller = openWindow()
@@ -131,7 +131,7 @@ public final class ChordUIHost: NSObject {
 }
 
 /// Menu actions that need no window: they open one.
-private final class AppActions: NSObject, NSMenuItemValidation {
+final class AppActions: NSObject, NSMenuItemValidation {
     @objc func newWindow(_ sender: Any?) { ChordUIHost.openWindow() }
     @objc func newPrivateWindow(_ sender: Any?) { ChordUIHost.openPrivateWindow() }
     @objc func makeDefaultBrowser(_ sender: Any?) { DefaultBrowser.makeChord { _ in } }

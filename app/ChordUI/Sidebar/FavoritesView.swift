@@ -338,7 +338,8 @@ final class FavoriteTileView: NSView, NSDraggingSource {
 }
 
 /// A menu item that runs a closure. Keeps menus next to the views that show them.
-final class ClosureMenuItem: NSMenuItem {
+/// Nonisolated like NSMenuItem itself, whose initializers it overrides.
+nonisolated final class ClosureMenuItem: NSMenuItem {
     private let handler: () -> Void
 
     init(_ title: String, _ handler: @escaping () -> Void) {

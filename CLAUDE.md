@@ -55,8 +55,13 @@ errors before handing back.
   calm, premium, native, in the spirit of Safari. Glass (NSVisualEffectView) rather
   than flat colors.
 - **Shortcuts**: all declared in `app/ChordUI/Menu/MainMenu.swift`.
-- **Concurrency**: Swift 5, `SWIFT_STRICT_CONCURRENCY = minimal`. No explicit
-  `@MainActor` annotations on ChordUI types for now.
+- **Concurrency**: Swift 6 language mode, ChordUI on the main actor by default
+  (`SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor`, no `@MainActor` to write). Code that
+  runs off the main thread is marked `nonisolated` (`@concurrent` for async work that
+  must leave it); a callback AppKit runs on the main thread but types `@Sendable`
+  (animation completions, `.main` queue observers, timers) wraps its body in
+  `MainActor.assumeIsolated`. //chord calls ChordUI on the main thread only: Swift
+  checks it at run time.
 - Code, comments and documentation in English. The interface is localized in English,
   French and Spanish: every visible string goes through
   `String(localized: "…", bundle: .chordUI)` and gets its French and Spanish in

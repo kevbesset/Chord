@@ -22,7 +22,8 @@ final class PeekController: NSObject, ChordWebPageDelegate {
     private let contentGuide = NSLayoutGuide()
     private var contentLeading: NSLayoutConstraint!
     private var page: ChordWebPage?
-    private var keyMonitor: Any?
+    /// Set and read on the main thread; deinit only removes it.
+    nonisolated(unsafe) private var keyMonitor: Any?
 
     init(engine: @escaping () -> ChordWebEngine) {
         self.engine = engine
@@ -65,11 +66,13 @@ final class PeekController: NSObject, ChordWebPageDelegate {
             self.scrim.animator().alphaValue = 0
             self.panelHost.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
-            guard let self, !self.isVisible else { return }
-            self.scrim.isHidden = true
-            self.panelHost.isHidden = true
-            self.panel.show(page: nil, accent: nil)
-            self.page = nil
+            MainActor.assumeIsolated {
+                guard let self, !self.isVisible else { return }
+                self.scrim.isHidden = true
+                self.panelHost.isHidden = true
+                self.panel.show(page: nil, accent: nil)
+                self.page = nil
+            }
         })
         onDismiss?()
     }

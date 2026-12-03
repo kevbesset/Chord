@@ -9,7 +9,7 @@ extension BrowserState {
     /// minutes and when the setting changes.
     func startArchiving() {
         archiveTimer = Timer.scheduledTimer(withTimeInterval: 10 * 60, repeats: true) { [weak self] _ in
-            self?.archiveIdleTabs()
+            MainActor.assumeIsolated { self?.archiveIdleTabs() }
         }
         archiveTimer?.tolerance = 60
         DispatchQueue.main.async { [weak self] in self?.archiveIdleTabs() }

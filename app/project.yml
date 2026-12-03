@@ -14,8 +14,12 @@ options:
 settings:
   base:
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    SWIFT_VERSION: "5.0"
-    SWIFT_STRICT_CONCURRENCY: minimal
+    # Swift 6 language mode. ChordUI is an interface that runs on the main thread:
+    # everything is on the main actor unless marked `nonisolated` (code that runs off
+    # it, `@concurrent` for async work that must leave it).
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
     # The interface's languages live in ChordUI/Localizable.xcstrings; building
     # extracts every String(localized:) into it.
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES

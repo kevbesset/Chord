@@ -159,8 +159,10 @@ final class ToastView: NSView {
             context.duration = 0.25
             animator().alphaValue = 0
         }, completionHandler: { [weak self] in
-            guard let self, self.alphaValue == 0 else { return }
-            self.isHidden = true
+            MainActor.assumeIsolated {
+                guard let self, self.alphaValue == 0 else { return }
+                self.isHidden = true
+            }
         })
     }
 }

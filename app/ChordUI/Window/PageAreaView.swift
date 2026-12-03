@@ -25,7 +25,8 @@ final class PageAreaView: NSView {
     private var edgeless = false
     private var toolbarOnTop = false
     private var accent = NSColor.controlAccentColor
-    private var clickMonitor: Any?
+    /// Set and read on the main thread; deinit only removes it.
+    nonisolated(unsafe) private var clickMonitor: Any?
 
     static let minimumPaneWidth: CGFloat = 240
 
