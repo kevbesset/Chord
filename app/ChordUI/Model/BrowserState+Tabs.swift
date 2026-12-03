@@ -43,7 +43,7 @@ extension BrowserState {
         space.selectedTabID = tab.id
         tab.lastSelected = Date()
         // A tab picked with ⌘1…9 or the command bar shows, even inside a closed folder.
-        for folder in space.ancestors(of: tab) { folder.isExpanded = true }
+        for folder in space.ancestors(of: tab) { setExpanded(folder, true) }
         for visible in visibleTabs { page(for: visible) }
         enforceSleepPolicy()
         changes.send(switchesSpace ? .activeSpace : .selection)
@@ -326,8 +326,19 @@ extension BrowserState {
         scheduleSave()
     }
 
-    /// Remembers whether a folder is open. The outline view already shows it.
+    /// Whether a folder is open in the loaded window. Each window opens and closes its
+    /// folders on its own: one that has not shown the folder yet takes its last state
+    /// (saved with the session), and keeps it from then on.
+    func isExpanded(_ folder: Folder) -> Bool {
+        if let expanded = loaded?.expandedFolders[folder.id] { return expanded }
+        loaded?.expandedFolders[folder.id] = folder.isExpanded
+        return folder.isExpanded
+    }
+
+    /// Opens or closes a folder in the loaded window only. The outline view already
+    /// shows it. Its last state is saved, for the next launch and new windows.
     public func setExpanded(_ folder: Folder, _ expanded: Bool) {
+        loaded?.expandedFolders[folder.id] = expanded
         guard folder.isExpanded != expanded else { return }
         folder.isExpanded = expanded
         scheduleSave()

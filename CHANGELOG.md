@@ -24,6 +24,9 @@ after "Update password?" or adding an extension.
 
 ### Fixed
 
+- Opening or closing a folder of pinned tabs only changes the window you do it in:
+  opening one no longer opened it in every window (where closing it again left it
+  open).
 - The × of a pinned tab, in a folder or not, deletes it instead of doing nothing on a
   sleeping tab (⌘W still only unloads it, like Arc). ⇧⌘T puts it back in its place, and
   "Delete Tab" is also in its context menu.

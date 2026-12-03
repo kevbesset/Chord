@@ -33,6 +33,8 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
     private var restoringExpansion = false
     /// The tab whose title is being edited in place.
     private var renamingTab: Tab?
+    /// Whether a folder is open in this list's window (`BrowserState.isExpanded`).
+    var isExpanded: (Folder) -> Bool = { $0.isExpanded }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -106,7 +108,7 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         renamingCell?.stopRenaming()
         outline.reloadData()
         restoringExpansion = true
-        expandSaved(space.pinnedItems)
+        applyExpansion(space.pinnedItems)
         restoringExpansion = false
         if let tab = renamingTab {
             if let draft, space.allTabs.contains(where: { $0 === tab }), let cell = cell(for: tab, make: true) {
@@ -124,10 +126,16 @@ final class TabListView: NSView, NSOutlineViewDataSource, NSOutlineViewDelegate,
         }
     }
 
-    private func expandSaved(_ items: [PinnedItem]) {
-        for case .folder(let folder) in items where folder.isExpanded {
-            outline.expandItem(folder)
-            expandSaved(folder.items)
+    /// Opens and closes the folders as this window has them. Reloading keeps the outline
+    /// view's own state, which another window's change must not leave behind.
+    private func applyExpansion(_ items: [PinnedItem]) {
+        for case .folder(let folder) in items {
+            if isExpanded(folder) {
+                if !outline.isItemExpanded(folder) { outline.expandItem(folder) }
+                applyExpansion(folder.items)
+            } else if outline.isItemExpanded(folder) {
+                outline.collapseItem(folder)
+            }
         }
     }
 

@@ -128,6 +128,11 @@ final class SidebarView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
+        // Folders open as this window has them: the state draws each window with its own
+        // selection loaded.
+        for page in [pager.current, pager.neighbor] {
+            page.tabList.isExpanded = { [weak self] folder in self?.state?.isExpanded(folder) ?? folder.isExpanded }
+        }
         build()
     }
 

@@ -88,6 +88,9 @@ public final class WindowSelection {
     var activeSpaceID: UUID
     var selectedTabIDs: [UUID: UUID] = [:]
     var splits: [UUID: [UUID]] = [:]
+    /// Whether each folder is open in this window: each window opens and closes its
+    /// folders on its own. A folder is in here once the window has shown it.
+    var expandedFolders: [UUID: Bool] = [:]
 
     init(activeSpaceID: UUID) {
         self.activeSpaceID = activeSpaceID
