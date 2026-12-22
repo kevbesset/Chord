@@ -6,6 +6,11 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+### Fixed
+
+- The two-finger swipe between Spaces goes the right way: the sidebar moves with the
+  fingers instead of against them, and follows the Mac's scrolling direction.
+
 ## 0.4.2 — 2026-12-03
 
 Rename tabs like in Arc, the × of a pinned tab deletes it, and Chord no longer quits

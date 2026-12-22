@@ -361,21 +361,23 @@ final class SidebarView: NSView {
 
     /// A two-finger swipe in progress.
     private struct Swipe {
-        /// The fingers' travel, positive to the right.
+        /// The page's travel, positive to the right.
         var distance: CGFloat = 0
         /// The page's speed in points per second, smoothed over the last events.
         var velocity: CGFloat = 0
         var lastTime: TimeInterval
-        /// The Space being brought in, and the side it comes from.
+        /// The Space being brought in, and the side it comes from: 1 for the next one, on
+        /// the right, -1 for the previous one, on the left.
         var target: Space?
         var side: Int = 0
         /// Set by the first movement: a vertical gesture is left to the tabs' scrolling.
         var isHorizontal: Bool?
     }
 
-    /// Like Arc: fingers moving right bring the next Space, which comes in from the right
-    /// as the sidebar moves left. There is no Space before the first or after the last:
-    /// the sidebar only gives a little, like a scroll view at its end.
+    /// Like Arc, the sidebar moves as a horizontal scroll view would: with natural
+    /// scrolling it goes with the fingers, so moving them left brings the next Space in
+    /// from the right; without it, the other way round. There is no Space before the first
+    /// or after the last: the sidebar only gives a little, like a scroll view at its end.
     override func scrollWheel(with event: NSEvent) {
         // Scrolling goes to the window under the pointer, key or not: the swipe starts
         // from this window's Space, not from the one the key window shows.
@@ -397,12 +399,13 @@ final class SidebarView: NSView {
                 self.swipe = swipe.isHorizontal == false ? nil : swipe
                 return
             }
-            let fingers = event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
-            swipe.distance += fingers
+            // Already in the Mac's scrolling direction: natural or not, no sign to change.
+            let delta = event.scrollingDeltaX
+            swipe.distance += delta
             let interval = Perf.begin("space.swipe")
             let offset = followSwipe(&swipe)
             let elapsed = max(event.timestamp - swipe.lastTime, 1.0 / 240)
-            let speed = -fingers / CGFloat(elapsed)
+            let speed = delta / CGFloat(elapsed)
             swipe.velocity = swipe.velocity * 0.4 + speed * 0.6
             swipe.lastTime = event.timestamp
             self.swipe = swipe
@@ -415,10 +418,10 @@ final class SidebarView: NSView {
         }
     }
 
-    /// Where the page goes for the fingers' travel, preparing the incoming Space.
+    /// Where the page goes for the swipe's travel, preparing the incoming Space.
     private func followSwipe(_ swipe: inout Swipe) -> CGFloat {
         let width = max(pager.bounds.width, 1)
-        let side = swipe.distance > 0 ? 1 : (swipe.distance < 0 ? -1 : 0)
+        let side = swipe.distance < 0 ? 1 : (swipe.distance > 0 ? -1 : 0)
         if side != swipe.side {
             swipe.side = side
             swipe.target = neighborSpace(side: side)
@@ -433,7 +436,7 @@ final class SidebarView: NSView {
             let travel = abs(swipe.distance)
             return -CGFloat(side) * (1 - 1 / (travel * 0.55 / width + 1)) * width * 0.35
         }
-        let offset = -min(max(swipe.distance, -width), width)
+        let offset = min(max(swipe.distance, -width), width)
         delegate?.sidebarSwipeProgress(toward: swipe.target, fraction: abs(offset) / width)
         return offset
     }
