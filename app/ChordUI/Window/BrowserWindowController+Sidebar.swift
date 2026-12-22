@@ -91,7 +91,11 @@ extension BrowserWindowController: SidebarDelegate {
     }
 
     func sidebarResize(to width: CGFloat, finished: Bool) {
+        // Dragged wider, the sidebar stops where the page would get narrower than its minimum.
+        let room = (window?.frame.width ?? .greatestFiniteMagnitude) - Self.minimumPageWidth - pageMargins
+        let width = max(ChordSettings.sidebarWidthRange.lowerBound, min(width, room.rounded(.down)))
         sidebarWidth.constant = width
+        updateMinimumSize()
         if finished { settings.sidebarWidth = width }
     }
 

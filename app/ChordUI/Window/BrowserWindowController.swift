@@ -101,7 +101,6 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         // Chord reopens its windows from its own session: macOS's window restoration
         // would only add its "reopen windows?" alert after a crash.
         window.isRestorable = false
-        window.minSize = NSSize(width: 720, height: 480)
         window.title = state.isPrivate ? String(localized: "Private Browsing", bundle: .chordUI) : "Chord"
         // No system shadow: macOS draws its dark outline as part of the shadow, a black
         // line all around the glass. Without it the glass meets the desktop cleanly.
@@ -225,6 +224,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         cardLeadingFree.constant = inset
         sidebarWidth.constant = settings.sidebarWidth
         if sidebarMode == .hidden { sidebarLeading.constant = -(settings.sidebarWidth + 32) }
+        updateMinimumSize()
         let onTop = addressBarOnTop
         shownAddressBarOnTop = onTop
         pageArea.setStyle(edgeless: edgeless, toolbarOnTop: onTop && fullscreenTab == nil, accent: state.activeSpace.accent)
@@ -237,6 +237,35 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         for little in littleWindows { little.window?.appearance = appearance }
         layoutChanges(animated: animated)
         reanchorPermissionPrompt()
+    }
+
+    /// The narrowest page a window allows, sidebar and margins aside: a phone's, to try
+    /// sites at mobile widths.
+    static let minimumPageWidth: CGFloat = 360
+    static let minimumHeight: CGFloat = 480
+
+    /// The page's side margins: the trailing one, and the leading one when the sidebar
+    /// is not docked against the page.
+    var pageMargins: CGFloat {
+        let inset = settings.edgeless || fullscreenTab != nil ? 0 : Theme.contentInset
+        return sidebarMode == .docked ? inset : 2 * inset
+    }
+
+    /// The window's minimum size follows what sits next to the page: 360 points of page,
+    /// plus the docked sidebar and the margins. A window too narrow for a sidebar docked
+    /// again (or made wider) grows rather than squeezing the page.
+    func updateMinimumSize() {
+        guard let window else { return }
+        let sidebar = sidebarMode == .docked ? sidebarWidth.constant : 0
+        let width = Self.minimumPageWidth + sidebar + pageMargins
+        window.contentMinSize = NSSize(width: width, height: Self.minimumHeight)
+        guard !window.styleMask.contains(.fullScreen), window.frame.width < width else { return }
+        var frame = window.frame
+        frame.size.width = width
+        if let visible = window.screen?.visibleFrame, frame.maxX > visible.maxX {
+            frame.origin.x = max(visible.minX, visible.maxX - width)
+        }
+        window.setFrame(frame, display: true)
     }
 
     func layoutChanges(animated: Bool) {
@@ -314,6 +343,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
             sidebarBottom.constant = -6
             sidebar.setFloating(true)
         }
+        updateMinimumSize()
 
         edgeHover.isHidden = mode != .hidden
         setTrafficLightsHidden(mode == .hidden)
@@ -454,6 +484,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         switch key {
         case .sidebarWidth:
             sidebarWidth.constant = settings.sidebarWidth
+            updateMinimumSize()
         case .shortcuts:
             MainMenu.apply(settings.shortcutOverrides, to: NSApp.mainMenu)
         case .searchTemplate:

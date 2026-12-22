@@ -6,6 +6,12 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+### Changed
+
+- Windows get much narrower: down to a 360-point page (a phone's width) beside the
+  sidebar and margins, to try sites at mobile sizes. Docking the sidebar in a window
+  too narrow for it widens the window.
+
 ### Fixed
 
 - The two-finger swipe between Spaces goes the right way: the sidebar moves with the
