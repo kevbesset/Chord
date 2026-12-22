@@ -6,6 +6,11 @@ What changes in Chord, version by version. Each change adds a line under
 
 ## Unreleased
 
+## 0.4.3 — 2026-12-22
+
+The two-finger swipe between Spaces goes with the fingers, and windows get as narrow as
+a phone.
+
 ### Changed
 
 - Windows get much narrower: down to a 360-point page (a phone's width) beside the
